@@ -7,7 +7,7 @@ defmodule ExIpfsIpns.MixProject do
   def project do
     [
       app: :ex_ipfs_ipns,
-      version: "0.0.6",
+      version: "0.0.7",
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
       package: package(),
