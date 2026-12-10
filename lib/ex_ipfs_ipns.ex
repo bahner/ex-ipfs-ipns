@@ -6,6 +6,11 @@ defmodule ExIpfsIpns do
 
   alias ExIpfs.Api
 
+  # Publishing to the DHT regularly takes a minute or more, and Kubo's own
+  # DHT put can take up to five minutes. The 15 second default receive
+  # timeout in Tesla's Finch adapter is far too short for this.
+  @default_receive_timeout 300_000
+
   @enforce_keys [:name, :value]
   defstruct [:name, :value]
 
@@ -33,6 +38,10 @@ defmodule ExIpfsIpns do
   ]
   ```
 
+  Additionally, `:receive_timeout` sets the HTTP receive timeout in
+  milliseconds. It defaults to #{@default_receive_timeout} (five minutes),
+  since publishing to the DHT can take a while.
+
   ## Example
   ```
   iex(1)> ExIpfsIpns.Key.gen("foo")
@@ -55,7 +64,13 @@ defmodule ExIpfsIpns do
   """
   @spec publish(Path.t(), list()) :: {:ok, any} | ExIpfs.Api.error_response()
   def publish(path, opts \\ []) when is_binary(path) do
-    Api.post_query("/name/publish?arg=" <> path, query: opts)
+    {receive_timeout, opts} =
+      Keyword.pop(opts, :receive_timeout, @default_receive_timeout)
+
+    Api.post_query("/name/publish?arg=" <> path,
+      query: opts,
+      opts: [adapter: [receive_timeout: receive_timeout]]
+    )
     |> new!()
     |> okify()
   end
